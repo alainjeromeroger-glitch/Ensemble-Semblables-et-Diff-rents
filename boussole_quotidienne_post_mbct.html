@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Boussole Post-MBCT — Suivi Quotidien & Ressources</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Lora:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        serif: ['Lora', 'serif'],
+                    },
+                    colors: {
+                        sand: {
+                            50: '#FAF9F6',
+                            100: '#F3EFEA',
+                            200: '#E5DDD3',
+                            300: '#D2C5B4',
+                        },
+                        sage: {
+                            50: '#F2F6F4',
+                            100: '#E1ECE6',
+                            200: '#C4D9CE',
+                            500: '#6B9080',
+                            600: '#557567',
+                            700: '#425B50',
+                        },
+                        slate: {
+                            700: '#3B4252',
+                            800: '#2E3440',
+                        },
+                        clay: {
+                            100: '#F7ECE6',
+                            500: '#C87D65',
+                            600: '#B06750',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #FAF9F6;
+            color: #2E3440;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* Animations douces pour les cases à cocher */
+        .check-transition {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .item-checked {
+            opacity: 0.68;
+        }
+
+        .item-checked span.item-text {
+            text-decoration: line-through;
+            color: #64748B;
+        }
+
+        /* Animation de respiration subtile pour le minuteur */
+        @keyframes breathe {
+            0%, 100% { transform: scale(1); opacity: 0.9; }
+            50% { transform: scale(1.04); opacity: 1; }
+        }
+
+        .breathing-active {
+            animation: breathe 8s infinite ease-in-out;
+        }
+
+        /* Barre de progression fluide */
+        .battery-fill {
+            transition: width 0.6s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.5s ease;
+        }
+    </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-sage-200 selection:text-slate-800 pb-16">
+
+    <!-- Conteneur principal -->
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 pt-6 sm:pt-10 space-y-6 sm:space-y-8">
+
+        <!-- 1. En-tête bienveillant & Jauge Énergétique -->
+        <header class="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-sand-200/80">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+                <div>
+                    <p id="current-date" class="text-xs sm:text-sm font-medium uppercase tracking-wider text-sage-600 mb-1"></p>
+                    <h1 class="font-serif text-2xl sm:text-3xl font-medium text-slate-800">Prendre soin de mon énergie</h1>
+                    <p class="text-sm text-slate-500 mt-1">Un pas à la fois, sans jugement, avec bienveillance.</p>
+                </div>
+                <button id="btn-reset-day" class="self-start sm:self-center inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-sand-100 hover:bg-sand-200 text-slate-700 text-sm font-medium transition-colors cursor-pointer">
+                    <svg class="w-4 h-4 text-sage-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                    </svg>
+                    <span>Nouvelle journée</span>
+                </button>
+            </div>
+
+            <!-- Indicateur Batterie Énergétique -->
+            <div class="bg-sand-50 rounded-2xl p-4 sm:p-5 border border-sand-200/60">
+                <div class="flex items-center justify-between mb-2.5">
+                    <div class="flex items-center gap-2">
+                        <svg class="w-5 h-5 text-sage-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                        </svg>
+                        <span class="text-sm font-medium text-slate-700">Batterie énergétique du jour</span>
+                    </div>
+                    <div class="text-right">
+                        <span id="battery-percent" class="text-lg font-semibold text-sage-700">0%</span>
+                        <span id="battery-count" class="text-xs text-slate-400 ml-1">(0/0)</span>
+                    </div>
+                </div>
+                
+                <!-- Jauge visuelle -->
+                <div class="w-full h-4 bg-sand-200/70 rounded-full overflow-hidden p-0.5">
+                    <div id="battery-bar" class="battery-fill h-full rounded-full bg-sage-500" style="width: 0%;"></div>
+                </div>
+                
+                <p id="battery-message" class="text-xs sm:text-sm text-slate-600 mt-3 italic font-serif">
+                    Chaque petit geste compte. Commencez par une action douce pour vous.
+                </p>
+            </div>
+        </header>
+
+        <!-- 2. Mini-guide : Espace de respiration de 3 minutes (Protocole d'urgence MBCT) -->
+        <section class="bg-sage-50/90 rounded-3xl p-6 sm:p-8 border border-sage-200/80 shadow-sm">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-6">
+                <div class="space-y-2 max-w-xl">
+                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sage-100 text-sage-700 text-xs font-medium">
+                        <span>Protocole d'urgence MBCT</span>
+                    </div>
+                    <h2 class="font-serif text-xl sm:text-2xl text-slate-800">Espace de respiration de 3 minutes</h2>
+                    <p class="text-sm text-slate-600 leading-relaxed">
+                        En cas de tension, de rumination ou de baisse de régime : faites une pause pour sortir du pilote automatique avant de choisir votre prochaine action.
+                    </p>
+                </div>
+
+                <!-- Contrôles du minuteur -->
+                <div class="flex flex-col items-center justify-center bg-white rounded-2xl p-5 border border-sage-200/70 min-w-[220px] shadow-sm" id="timer-card">
+                    <div id="timer-display" class="text-3xl sm:text-4xl font-light tracking-wider text-slate-800 font-mono mb-1">03:00</div>
+                    <div id="timer-step-badge" class="text-xs font-medium text-sage-600 mb-4 text-center min-h-[18px]">Prêt à faire une pause</div>
+                    <div class="flex items-center gap-2 w-full">
+                        <button id="btn-timer-toggle" class="flex-1 py-2.5 px-4 rounded-xl bg-sage-600 hover:bg-sage-700 text-white text-sm font-medium transition-colors cursor-pointer">
+                            Démarrer
+                        </button>
+                        <button id="btn-timer-reset" class="p-2.5 rounded-xl bg-sand-100 hover:bg-sand-200 text-slate-600 transition-colors cursor-pointer" title="Remettre à 3:00">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Les 3 étapes du sablier MBCT -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4 mt-6">
+                <div id="step-1" class="p-4 rounded-2xl bg-white/80 border border-sage-200/60 transition-all duration-300">
+                    <div class="flex items-center justify-between mb-1.5">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-sage-600">Minute 1 • Reconnaître</span>
+                        <span class="text-xs text-slate-400">3:00 → 2:00</span>
+                    </div>
+                    <h3 class="font-medium text-sm text-slate-800 mb-1">1. Observer l'instant présent</h3>
+                    <p class="text-xs text-slate-600 leading-relaxed">Quelles pensées, émotions et sensations corporelles sont là maintenant ? Accueillez-les sans chercher à les changer.</p>
+                </div>
+
+                <div id="step-2" class="p-4 rounded-2xl bg-white/80 border border-sage-200/60 transition-all duration-300">
+                    <div class="flex items-center justify-between mb-1.5">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-sage-600">Minute 2 • Rassembler</span>
+                        <span class="text-xs text-slate-400">2:00 → 1:00</span>
+                    </div>
+                    <h3 class="font-medium text-sm text-slate-800 mb-1">2. Se recentrer sur le souffle</h3>
+                    <p class="text-xs text-slate-600 leading-relaxed">Ramenez doucement toute votre attention sur les sensations physiques de chaque inspiration et expiration dans le ventre.</p>
+                </div>
+
+                <div id="step-3" class="p-4 rounded-2xl bg-white/80 border border-sage-200/60 transition-all duration-300">
+                    <div class="flex items-center justify-between mb-1.5">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-sage-600">Minute 3 • Élargir</span>
+                        <span class="text-xs text-slate-400">1:00 → 0:00</span>
+                    </div>
+                    <h3 class="font-medium text-sm text-slate-800 mb-1">3. Élargir au corps entier</h3>
+                    <p class="text-xs text-slate-600 leading-relaxed">Étendez votre conscience à l'ensemble du corps, à votre posture, puis demandez-vous : « De quoi ai-je besoin maintenant ? »</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. Les Trois Sections de Checklist Interactives -->
+        <div class="space-y-6">
+
+            <!-- Section 1 : Limites Protectrices -->
+            <section class="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-sand-200/80">
+                <div class="flex items-start justify-between gap-4 mb-5">
+                    <div>
+                        <div class="flex items-center gap-2.5">
+                            <span class="w-8 h-8 rounded-xl bg-clay-100 text-clay-600 flex items-center justify-center">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                                </svg>
+                            </span>
+                            <h2 class="font-serif text-xl text-slate-800">Mes Limites Protectrices</h2>
+                        </div>
+                        <p class="text-sm text-slate-500 mt-1 ml-10.5">Freiner ce qui me « pompe » et préserver mon espace mental.</p>
+                    </div>
+                    <span id="count-limits" class="text-xs font-medium px-2.5 py-1 rounded-full bg-sand-100 text-slate-600">0/0</span>
+                </div>
+
+                <ul id="list-limits" class="space-y-2.5 mb-4"></ul>
+
+                <form data-category="limits" class="add-item-form flex gap-2 mt-4">
+                    <input type="text" placeholder="Ajouter une limite protectrice..." class="flex-1 px-4 py-2.5 rounded-xl bg-sand-50 border border-sand-200 text-sm focus:outline-none focus:border-sage-500 focus:bg-white transition-colors" required>
+                    <button type="submit" class="px-4 py-2.5 rounded-xl bg-sand-100 hover:bg-sand-200 text-slate-700 text-sm font-medium transition-colors cursor-pointer">
+                        Ajouter
+                    </button>
+                </form>
+            </section>
+
+            <!-- Section 2 : Ressources de Plaisir -->
+            <section class="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-sand-200/80">
+                <div class="flex items-start justify-between gap-4 mb-5">
+                    <div>
+                        <div class="flex items-center gap-2.5">
+                            <span class="w-8 h-8 rounded-xl bg-sage-100 text-sage-700 flex items-center justify-center">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+                                </svg>
+                            </span>
+                            <h2 class="font-serif text-xl text-slate-800">Mes Ressources de Plaisir</h2>
+                        </div>
+                        <p class="text-sm text-slate-500 mt-1 ml-10.5">Ancrage sensoriel, douceur et apaisement immédiat.</p>
+                    </div>
+                    <span id="count-pleasure" class="text-xs font-medium px-2.5 py-1 rounded-full bg-sage-50 text-sage-700">0/0</span>
+                </div>
+
+                <ul id="list-pleasure" class="space-y-2.5 mb-4"></ul>
+
+                <form data-category="pleasure" class="add-item-form flex gap-2 mt-4">
+                    <input type="text" placeholder="Ajouter une ressource de plaisir..." class="flex-1 px-4 py-2.5 rounded-xl bg-sand-50 border border-sand-200 text-sm focus:outline-none focus:border-sage-500 focus:bg-white transition-colors" required>
+                    <button type="submit" class="px-4 py-2.5 rounded-xl bg-sage-50 hover:bg-sage-100 text-sage-700 text-sm font-medium transition-colors cursor-pointer">
+                        Ajouter
+                    </button>
+                </form>
+            </section>
+
+            <!-- Section 3 : Ressources de Maîtrise -->
+            <section class="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-sand-200/80">
+                <div class="flex items-start justify-between gap-4 mb-5">
+                    <div>
+                        <div class="flex items-center gap-2.5">
+                            <span class="w-8 h-8 rounded-xl bg-sand-100 text-slate-700 flex items-center justify-center">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                                </svg>
+                            </span>
+                            <h2 class="font-serif text-xl text-slate-800">Mes Ressources de Maîtrise</h2>
+                        </div>
+                        <p class="text-sm text-slate-500 mt-1 ml-10.5">Petits pas concrets pour nourrir le sentiment d'accomplissement sans pression.</p>
+                    </div>
+                    <span id="count-mastery" class="text-xs font-medium px-2.5 py-1 rounded-full bg-sand-100 text-slate-600">0/0</span>
+                </div>
+
+                <ul id="list-mastery" class="space-y-2.5 mb-4"></ul>
+
+                <form data-category="mastery" class="add-item-form flex gap-2 mt-4">
+                    <input type="text" placeholder="Ajouter une action de maîtrise..." class="flex-1 px-4 py-2.5 rounded-xl bg-sand-50 border border-sand-200 text-sm focus:outline-none focus:border-sage-500 focus:bg-white transition-colors" required>
+                    <button type="submit" class="px-4 py-2.5 rounded-xl bg-sand-100 hover:bg-sand-200 text-slate-700 text-sm font-medium transition-colors cursor-pointer">
+                        Ajouter
+                    </button>
+                </form>
+            </section>
+
+        </div>
+
+        <!-- 4. Mon Filet de Sécurité & Phrase Bienveillante -->
+        <section class="bg-sand-100/80 rounded-3xl p-6 sm:p-8 border border-sand-200">
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-2.5">
+                    <svg class="w-5 h-5 text-sage-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+                    </svg>
+                    <h2 class="font-serif text-xl text-slate-800">Mon Filet de Sécurité & Phrase Bienveillante</h2>
+                </div>
+                <span id="save-indicator" class="text-xs text-sage-600 opacity-0 transition-opacity duration-300">Sauvegardé</span>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <div>
+                    <label for="compassion-note" class="block text-xs font-medium uppercase tracking-wider text-slate-500 mb-2">
+                        Rappel pour les jours difficiles
+                    </label>
+                    <textarea id="compassion-note" rows="4" class="w-full p-4 rounded-2xl bg-white border border-sand-200 text-sm font-serif text-slate-700 leading-relaxed focus:outline-none focus:border-sage-500 resize-none shadow-sm"></textarea>
+                </div>
+
+                <div>
+                    <label for="contacts-note" class="block text-xs font-medium uppercase tracking-wider text-slate-500 mb-2">
+                        Personnes ressources & Signaux d'alerte
+                    </label>
+                    <textarea id="contacts-note" rows="4" class="w-full p-4 rounded-2xl bg-white border border-sand-200 text-sm text-slate-700 leading-relaxed focus:outline-none focus:border-sage-500 resize-none shadow-sm"></textarea>
+                </div>
+            </div>
+        </section>
+
+        <!-- Pied de page discret -->
+        <footer class="text-center text-xs text-slate-400 pt-2">
+            Vos données restent enregistrées uniquement sur votre appareil (localStorage).
+        </footer>
+    </div>
+
+    <!-- Boîte de dialogue modale personnalisée (remplace confirm/alert) -->
+    <div id="confirm-modal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs hidden items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-xl border border-sand-200 transform transition-all">
+            <h3 class="font-serif text-xl text-slate-800 mb-2">Commencer une nouvelle journée ?</h3>
+            <p class="text-sm text-slate-600 leading-relaxed mb-6">
+                Toutes les cases cochées seront réinitialisées pour aujourd'hui, tout en conservant vos listes personnalisées et votre filet de sécurité.
+            </p>
+            <div class="flex justify-end gap-3">
+                <button id="modal-cancel" class="px-4 py-2.5 rounded-xl bg-sand-100 hover:bg-sand-200 text-slate-700 text-sm font-medium transition-colors cursor-pointer">
+                    Annuler
+                </button>
+                <button id="modal-confirm" class="px-4 py-2.5 rounded-xl bg-sage-600 hover:bg-sage-700 text-white text-sm font-medium transition-colors cursor-pointer">
+                    Réinitialiser la journée
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- ÉTAT INITIAL & DONNÉES PAR DÉFAUT ---
+        const STORAGE_KEY = 'mbct_daily_compass_v1';
+
+        const defaultData = {
+            items: {
+                limits: [
+                    { id: 'l1', text: 'Couper les notifications et écrans après 20h00', checked: false },
+                    { id: 'l2', text: 'Dire « non » ou différer une demande non urgente', checked: false },
+                    { id: 'l3', text: 'Faire une seule tâche à la fois (éviter le multitâche)', checked: false },
+                    { id: 'l4', text: 'Prendre une vraie pause déjeuner sans écran', checked: false }
+                ],
+                pleasure: [
+                    { id: 'p1', text: 'Boire un thé ou un café chaud en pleine conscience', checked: false },
+                    { id: 'p2', text: 'Marcher 15 minutes dehors sans téléphone', checked: false },
+                    { id: 'p3', text: 'Écouter un morceau de musique apaisante les yeux fermés', checked: false },
+                    { id: 'p4', text: 'S’étirer doucement pendant 5 minutes en sentant son corps', checked: false }
+                ],
+                mastery: [
+                    { id: 'm1', text: 'Ranger un seul tiroir ou une petite zone de mon espace', checked: false },
+                    { id: 'm2', text: 'Régler une petite tâche administrative en attente', checked: false },
+                    { id: 'm3', text: 'Préparer un repas simple et nourrissant', checked: false }
+                ]
+            },
+            compassionNote: "« Ce que je traverse en ce moment est temporaire. Je n'ai pas besoin de tout régler aujourd'hui, juste de faire un petit pas bienveillant pour me soutenir. »",
+            contactsNote: "• Mes signaux d'alerte : irritabilité, sommeil agité, envie de m'isoler.\n• Contacts de confiance à appeler simplement pour parler : [Nom / Téléphone]\n• En cas de tempête : faire l'espace de respiration de 3 minutes avant d'agir."
+        };
+
+        let appState = loadState();
+
+        // --- CHARGEMENT ET SAUVEGARDE LOCALSTORAGE ---
+        function loadState() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    // S'assurer que la structure est complète
+                    return {
+                        items: {
+                            limits: parsed.items?.limits || defaultData.items.limits,
+                            pleasure: parsed.items?.pleasure || defaultData.items.pleasure,
+                            mastery: parsed.items?.mastery || defaultData.items.mastery,
+                        },
+                        compassionNote: parsed.compassionNote ?? defaultData.compassionNote,
+                        contactsNote: parsed.contactsNote ?? defaultData.contactsNote
+                    };
+                }
+            } catch (e) {
+                console.error("Erreur lors de la lecture du localStorage :", e);
+            }
+            return JSON.parse(JSON.stringify(defaultData));
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+            } catch (e) {
+                console.error("Erreur lors de la sauvegarde dans le localStorage :", e);
+            }
+        }
+
+        // --- AFFICHAGE DE LA DATE ---
+        function renderDate() {
+            const dateEl = document.getElementById('current-date');
+            const now = new Date();
+            const options = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' };
+            const formatted = now.toLocaleDateString('fr-FR', options);
+            dateEl.textContent = formatted.charAt(0).toUpperCase() + formatted.slice(1);
+        }
+
+        // --- RENDU DES LISTES & CALCUL DE LA BATTERIE ---
+        function renderAllLists() {
+            renderCategory('limits', 'list-limits', 'count-limits');
+            renderCategory('pleasure', 'list-pleasure', 'count-pleasure');
+            renderCategory('mastery', 'list-mastery', 'count-mastery');
+            updateBattery();
+        }
+
+        function renderCategory(category, listId, countId) {
+            const listEl = document.getElementById(listId);
+            const countEl = document.getElementById(countId);
+            const items = appState.items[category];
+
+            listEl.innerHTML = '';
+            let checkedCount = 0;
+
+            items.forEach(item => {
+                if (item.checked) checkedCount++;
+
+                const li = document.createElement('li');
+                li.className = `group flex items-center justify-between gap-3 p-3.5 rounded-2xl border transition-all duration-200 ${
+                    item.checked 
+                        ? 'bg-sage-50/60 border-sage-200/70 item-checked' 
+                        : 'bg-sand-50/70 hover:bg-sand-50 border-sand-200/70'
+                }`;
+
+                li.innerHTML = `
+                    <label class="flex items-center gap-3.5 flex-1 cursor-pointer select-none">
+                        <div class="relative flex items-center justify-center w-6 h-6 rounded-lg border-2 check-transition ${
+                            item.checked 
+                                ? 'bg-sage-600 border-sage-600 text-white' 
+                                : 'bg-white border-sand-300 group-hover:border-sage-500'
+                        }">
+                            <input type="checkbox" class="sr-only" ${item.checked ? 'checked' : ''} data-cat="${category}" data-id="${item.id}">
+                            <svg class="w-3.5 h-3.5 transition-transform duration-200 ${item.checked ? 'scale-100' : 'scale-0'}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7" />
+                            </svg>
+                        </div>
+                        <span class="item-text text-sm sm:text-base text-slate-700 transition-colors">${escapeHtml(item.text)}</span>
+                    </label>
+                    <button type="button" data-delete-cat="${category}" data-delete-id="${item.id}" class="opacity-60 sm:opacity-0 group-hover:opacity-100 p-1.5 rounded-lg text-slate-400 hover:text-clay-600 hover:bg-clay-100/60 transition-all cursor-pointer" title="Supprimer cet élément">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                    </button>
+                `;
+
+                listEl.appendChild(li);
+            });
+
+            countEl.textContent = `${checkedCount}/${items.length}`;
+        }
+
+        function updateBattery() {
+            const allItems = [
+                ...appState.items.limits,
+                ...appState.items.pleasure,
+                ...appState.items.mastery
+            ];
+            const total = allItems.length;
+            const completed = allItems.filter(i => i.checked).length;
+            const percentage = total === 0 ? 0 : Math.round((completed / total) * 100);
+
+            const bar = document.getElementById('battery-bar');
+            const percentText = document.getElementById('battery-percent');
+            const countText = document.getElementById('battery-count');
+            const msgText = document.getElementById('battery-message');
+
+            bar.style.width = `${percentage}%`;
+            percentText.textContent = `${percentage}%`;
+            countText.textContent = `(${completed}/${total})`;
+
+            // Couleur et message bienveillant évolutifs
+            if (percentage === 0) {
+                bar.className = 'battery-fill h-full rounded-full bg-sand-300';
+                msgText.textContent = "Chaque petit geste compte. Commencez par une action douce pour vous.";
+            } else if (percentage < 35) {
+                bar.className = 'battery-fill h-full rounded-full bg-sage-500';
+                msgText.textContent = "Premier pas posé : vous nourrissez déjà votre équilibre intérieur.";
+            } else if (percentage < 70) {
+                bar.className = 'battery-fill h-full rounded-full bg-sage-600';
+                msgText.textContent = "Bel ancrage aujourd'hui. Continuez à écouter vos besoins sans vous presser.";
+            } else {
+                bar.className = 'battery-fill h-full rounded-full bg-sage-700';
+                msgText.textContent = "Votre réserve d'énergie est bien soutenue. Savourez cette présence à vous-même.";
+            }
+        }
+
+        // Sécurité XSS pour le texte saisi par l'utilisateur
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // --- INTERACTIONS DES LISTES ---
+        document.addEventListener('change', (e) => {
+            if (e.target.matches('input[type="checkbox"][data-cat]')) {
+                const cat = e.target.getAttribute('data-cat');
+                const id = e.target.getAttribute('data-id');
+                const item = appState.items[cat].find(i => i.id === id);
+                if (item) {
+                    item.checked = e.target.checked;
+                    saveState();
+                    renderAllLists();
+                }
+            }
+        });
+
+        document.addEventListener('click', (e) => {
+            const deleteBtn = e.target.closest('button[data-delete-cat]');
+            if (deleteBtn) {
+                const cat = deleteBtn.getAttribute('data-delete-cat');
+                const id = deleteBtn.getAttribute('data-delete-id');
+                appState.items[cat] = appState.items[cat].filter(i => i.id !== id);
+                saveState();
+                renderAllLists();
+            }
+        });
+
+        document.querySelectorAll('.add-item-form').forEach(form => {
+            form.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const category = form.getAttribute('data-category');
+                const input = form.querySelector('input');
+                const value = input.value.trim();
+                if (value) {
+                    appState.items[category].push({
+                        id: 'item_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5),
+                        text: value,
+                        checked: false
+                    });
+                    input.value = '';
+                    saveState();
+                    renderAllLists();
+                }
+            });
+        });
+
+        // --- FILET DE SÉCURITÉ (TEXTAREAS SAUVEGARDÉES) ---
+        const compassionEl = document.getElementById('compassion-note');
+        const contactsEl = document.getElementById('contacts-note');
+        const saveIndicator = document.getElementById('save-indicator');
+        let saveTimeout;
+
+        compassionEl.value = appState.compassionNote;
+        contactsEl.value = appState.contactsNote;
+
+        function handleNoteInput() {
+            appState.compassionNote = compassionEl.value;
+            appState.contactsNote = contactsEl.value;
+            saveState();
+
+            saveIndicator.classList.remove('opacity-0');
+            clearTimeout(saveTimeout);
+            saveTimeout = setTimeout(() => {
+                saveIndicator.classList.add('opacity-0');
+            }, 1500);
+        }
+
+        compassionEl.addEventListener('input', handleNoteInput);
+        contactsEl.addEventListener('input', handleNoteInput);
+
+        // --- RÉINITIALISATION NOUVELLE JOURNÉE (MODALE) ---
+        const modal = document.getElementById('confirm-modal');
+        document.getElementById('btn-reset-day').addEventListener('click', () => {
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        });
+
+        document.getElementById('modal-cancel').addEventListener('click', () => {
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        });
+
+        document.getElementById('modal-confirm').addEventListener('click', () => {
+            ['limits', 'pleasure', 'mastery'].forEach(cat => {
+                appState.items[cat].forEach(item => item.checked = false);
+            });
+            saveState();
+            renderAllLists();
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        });
+
+        // --- MINUTEUR ESPACE DE RESPIRATION DE 3 MINUTES ---
+        let timerSeconds = 180;
+        let timerInterval = null;
+        let isRunning = false;
+
+        const timerDisplay = document.getElementById('timer-display');
+        const timerBadge = document.getElementById('timer-step-badge');
+        const btnToggle = document.getElementById('btn-timer-toggle');
+        const btnReset = document.getElementById('btn-timer-reset');
+        const timerCard = document.getElementById('timer-card');
+
+        const stepCards = [
+            document.getElementById('step-1'),
+            document.getElementById('step-2'),
+            document.getElementById('step-3')
+        ];
+
+        // Son doux de carillon via Web Audio API (aucun fichier externe requis)
+        function playGentleChime() {
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                const ctx = new AudioCtx();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(528, ctx.currentTime); // Fréquence douce apaisante
+                
+                gain.gain.setValueAtTime(0.001, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.15, ctx.currentTime + 0.1);
+                gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 2.5);
+                
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                
+                osc.start();
+                osc.stop(ctx.currentTime + 2.6);
+            } catch (e) {
+                // Ignorer si l'audio est bloqué par le navigateur
+            }
+        }
+
+        function updateTimerUI() {
+            const mins = Math.floor(timerSeconds / 60);
+            const secs = timerSeconds % 60;
+            timerDisplay.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+
+            // Réinitialiser le style des cartes d'étapes
+            stepCards.forEach(card => {
+                card.classList.remove('ring-2', 'ring-sage-500', 'bg-white', 'shadow-sm');
+                card.classList.add('bg-white/80');
+            });
+
+            if (timerSeconds === 0) {
+                timerBadge.textContent = "Pause terminée • Prenez soin de vous";
+                timerCard.classList.remove('breathing-active');
+                return;
+            }
+
+            if (!isRunning && timerSeconds === 180) {
+                timerBadge.textContent = "Prêt à faire une pause";
+                timerCard.classList.remove('breathing-active');
+                return;
+            }
+
+            // Déterminer l'étape active (Minute 1, 2 ou 3)
+            let activeIndex = 0;
+            if (timerSeconds > 120) {
+                activeIndex = 0;
+                timerBadge.textContent = "Étape 1/3 : Observer l'instant";
+            } else if (timerSeconds > 60) {
+                activeIndex = 1;
+                timerBadge.textContent = "Étape 2/3 : Ancrage sur le souffle";
+            } else {
+                activeIndex = 2;
+                timerBadge.textContent = "Étape 3/3 : Élargir au corps entier";
+            }
+
+            stepCards[activeIndex].classList.remove('bg-white/80');
+            stepCards[activeIndex].classList.add('ring-2', 'ring-sage-500', 'bg-white', 'shadow-sm');
+        }
+
+        btnToggle.addEventListener('click', () => {
+            if (isRunning) {
+                clearInterval(timerInterval);
+                isRunning = false;
+                btnToggle.textContent = "Reprendre";
+                timerCard.classList.remove('breathing-active');
+            } else {
+                if (timerSeconds === 0) timerSeconds = 180;
+                isRunning = true;
+                btnToggle.textContent = "Pause";
+                timerCard.classList.add('breathing-active');
+                playGentleChime();
+                updateTimerUI();
+
+                timerInterval = setInterval(() => {
+                    timerSeconds--;
+                    // Carillon discret à chaque changement de minute
+                    if (timerSeconds === 120 || timerSeconds === 60 || timerSeconds === 0) {
+                        playGentleChime();
+                    }
+                    if (timerSeconds <= 0) {
+                        clearInterval(timerInterval);
+                        isRunning = false;
+                        btnToggle.textContent = "Recommencer";
+                    }
+                    updateTimerUI();
+                }, 1000);
+            }
+        });
+
+        btnReset.addEventListener('click', () => {
+            clearInterval(timerInterval);
+            isRunning = false;
+            timerSeconds = 180;
+            btnToggle.textContent = "Démarrer";
+            updateTimerUI();
+        });
+
+        // --- INITIALISATION ---
+        renderDate();
+        renderAllLists();
+        updateTimerUI();
+    </script>
+</body>
+</html>
